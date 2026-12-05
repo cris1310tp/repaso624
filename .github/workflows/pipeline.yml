@@ -1,0 +1,36 @@
+name: Pipeline repaso624
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  test:
+    runs-on: self-hosted
+    steps:
+      - uses: actions/checkout@v4
+      - name: Pruebas del backend (Maven en contenedor)
+        run: >
+          docker run --rm --user "$(id -u):$(id -g)"
+          -v "$PWD/backend/crud-application":/app -w /app
+          maven:3.9-eclipse-temurin-17
+          mvn -B -Dmaven.repo.local=/tmp/.m2/repository test
+
+  build:
+    needs: test
+    runs-on: self-hosted
+    steps:
+      - uses: actions/checkout@v4
+      - name: Construir imagenes
+        run: docker compose build
+
+  deploy:
+    needs: build
+    runs-on: self-hosted
+    steps:
+      - uses: actions/checkout@v4
+      - name: Levantar contenedores
+        run: docker compose up -d
+      - name: Verificar
+        run: docker compose ps
